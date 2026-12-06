@@ -1,0 +1,230 @@
+@let report = state.accountReport();
+@let cfg = state.config();
+@let cur = cfg.currency;
+
+<div class="account-layout">
+  <!-- Top Bar: Period & Opening Balance -->
+  <section class="card controls-bar">
+    <label>
+      Année
+      <input
+        type="number"
+        [ngModel]="state.year()"
+        (ngModelChange)="state.year.set(+$event)" />
+    </label>
+
+    <label>
+      Trimestre
+      <select
+        [ngModel]="state.quarter()"
+        (ngModelChange)="onQuarterChange(+$event)">
+        <option [value]="1">T1 (Jan – Mar)</option>
+        <option [value]="2">T2 (Avr – Juin)</option>
+        <option [value]="3">T3 (Juil – Sept)</option>
+        <option [value]="4">T4 (Oct – Déc)</option>
+      </select>
+    </label>
+
+    <label>
+      Solde initial ({{ cur }})
+      <input
+        type="number"
+        [ngModel]="state.openingBalance()"
+        (ngModelChange)="state.openingBalance.set(+$event)" />
+    </label>
+
+    <div class="summary-pill">
+      <span>Banque active</span>
+      <strong>{{ cfg.bankName }} · Marge +{{ cfg.overdraftMargin }}%</strong>
+    </div>
+  </section>
+
+  <!-- Add Transaction Form -->
+  <section class="card tx-form-card">
+    <h3>Nouvelle Opération</h3>
+    <div class="tx-form">
+      <label>
+        Date d'opération
+        <input
+          type="date"
+          [ngModel]="txDate()"
+          (ngModelChange)="txDate.set($event)" />
+      </label>
+
+      <label>
+        Libellé
+        <input
+          type="text"
+          placeholder="Ex: Remise chèque, Effet domicilié..."
+          [ngModel]="txLabel()"
+          (ngModelChange)="txLabel.set($event)" />
+      </label>
+
+      <label>
+        Sens
+        <select
+          [ngModel]="txType()"
+          (ngModelChange)="txType.set($event)">
+          <option value="CREDIT">Crédit (+)</option>
+          <option value="DEBIT">Débit (−)</option>
+        </select>
+      </label>
+
+      <label>
+        Montant ({{ cur }})
+        <input
+          type="number"
+          min="0"
+          [ngModel]="txAmount()"
+          (ngModelChange)="txAmount.set(+$event)" />
+      </label>
+
+      <button type="button" class="btn-primary" (click)="onAddTransaction()">
+        + Ajouter
+      </button>
+    </div>
+
+    <!-- Compact Client Transactions Chips (for easy deletion) -->
+    @if (state.transactions().length > 0) {
+      <div class="tx-chips">
+        @for (tx of state.transactions(); track tx.id) {
+          <span class="tx-chip" [class.credit]="tx.type === 'CREDIT'" [class.debit]="tx.type === 'DEBIT'">
+            {{ tx.opDate }} · {{ tx.label }} ({{ tx.type === 'CREDIT' ? '+' : '−' }}{{ tx.amount | number:'1.0-3' }})
+            <button type="button" (click)="state.removeTransaction(tx.id)" aria-label="Supprimer">×</button>
+          </span>
+        }
+      </div>
+    }
+  </section>
+
+  <!-- Échelle d'Intérêts Table -->
+  <section class="card table-card">
+    <header class="card-header">
+      <div>
+        <h2>Échelle d'Intérêts — T{{ state.quarter() }} {{ state.year() }}</h2>
+        <p class="subtitle">Triée automatiquement par Date de Valeur (Dᵥ) avec arrêtés mensuels.</p>
+      </div>
+      <div class="header-actions">
+        <span class="badge-days">{{ report.totalDays }} jours couverts</span>
+        <button type="button" class="btn-outline no-print" (click)="onExportCsv()">
+          Exporter CSV
+        </button>
+        <button type="button" class="btn-outline no-print" (click)="onPrint()">
+          Imprimer / PDF
+        </button>
+      </div>
+    </header>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date Opér.</th>
+            <th>Date Valeur</th>
+            <th>Opération</th>
+            <th class="num">Débit (−)</th>
+            <th class="num">Crédit (+)</th>
+            <th class="num">Solde</th>
+            <th class="num">Jours (Nⱼ)</th>
+            <th class="num">Taux (%)</th>
+            <th class="num">Nombres Déb. (ND)</th>
+            <th class="num">Intérêts Déb. (I_D)</th>
+            <th class="num">CD</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (row of report.rows; track $index) {
+            <tr [class.closing-row]="row.isBankClosing" [class.overdraft-row]="row.balance < 0">
+              <td>{{ row.opDate }}</td>
+              <td><strong>{{ row.valueDate }}</strong></td>
+              <td>
+                {{ row.label }}
+                @if (row.isCompensated) {
+                  <span class="tag-comp">Compensé</span>
+                }
+              </td>
+              <td class="num debit-text">{{ row.debit > 0 ? (row.debit | number:'1.3-3') : '—' }}</td>
+              <td class="num credit-text">{{ row.credit > 0 ? (row.credit | number:'1.3-3') : '—' }}</td>
+              <td class="num">
+                <span class="balance-badge" [class.neg]="row.balance < 0" [class.pos]="row.balance >= 0">
+                  {{ row.balance | number:'1.3-3' }}
+                </span>
+              </td>
+              <td class="num">{{ row.days }}</td>
+              <td class="num">{{ row.annualRatePercent | number:'1.2-2' }}%</td>
+              <td class="num">{{ row.debitNumber > 0 ? (row.debitNumber | number:'1.0-0') : '0' }}</td>
+              <td class="num">{{ row.debitInterest | number:'1.3-3' }}</td>
+              <td class="num">{{ row.cdAmount | number:'1.3-3' }}</td>
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr>
+            <td colspan="6"><strong>TOTAUX TRIMESTRIELS</strong></td>
+            <td class="num"><strong>{{ report.totalDays }} j</strong></td>
+            <td></td>
+            <td class="num"><strong>{{ report.totalDebitNumbers | number:'1.0-0' }}</strong></td>
+            <td class="num"><strong>{{ report.totalDebitInterest | number:'1.3-3' }}</strong></td>
+            <td class="num"><strong>{{ report.totalCd | number:'1.3-3' }}</strong></td>
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  </section>
+
+  <!-- Balance Step Chart -->
+  <app-balance-chart [rows]="report.rows" [currency]="cur" />
+
+  <!-- Relevé d'Agios & Coût Réel Summary -->
+  <section class="summary-grid">
+    <div class="card">
+      <h3>Détail CPFD ({{ cfg.cpfdRate }}% / mois)</h3>
+      <ul class="cpfd-list">
+        @for (item of report.cpfdBreakdown; track item.month) {
+          <li>
+            <span>{{ monthNames[item.month] }} (Pic : {{ item.peakOverdraft | number:'1.3-3' }} {{ cur }})</span>
+            <strong>{{ item.cpfdAmount | number:'1.3-3' }} {{ cur }}</strong>
+          </li>
+        }
+      </ul>
+      <div class="line-total">
+        <span>Total CPFD</span>
+        <strong>{{ report.totalCpfd | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+    </div>
+
+    <div class="card agios-card">
+      <h3>Relevé d'Agios &amp; Coût Réel</h3>
+      <div class="agios-row">
+        <span>Intérêts Débiteurs (I_D)</span>
+        <strong>{{ report.totalDebitInterest | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+      <div class="agios-row">
+        <span>CPFD (Plus Fort Découvert)</span>
+        <strong>{{ report.totalCpfd | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+      <div class="agios-row">
+        <span>CD (Mouvements Débiteurs)</span>
+        <strong>{{ report.totalCd | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+      @if (report.tvaAmount > 0) {
+        <div class="agios-row">
+          <span>TVA ({{ cfg.tvaRate }}%)</span>
+          <strong>{{ report.tvaAmount | number:'1.3-3' }} {{ cur }}</strong>
+        </div>
+      }
+      <div class="agios-row total">
+        <span>Total Agios {{ report.tvaAmount > 0 ? 'TTC' : 'HT' }}</span>
+        <strong>{{ report.totalAgiosTTC | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+      <div class="agios-row">
+        <span>Solde final après Agios</span>
+        <strong>{{ report.closingBalanceAfterAgios | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+      <div class="real-cost-box">
+        <span>Coût Réel du Découvert (Tᵣ — base 365j)</span>
+        <strong>{{ report.realCostRatePercent | number:'1.4-4' }} %</strong>
+      </div>
+    </div>
+  </section>
+</div>

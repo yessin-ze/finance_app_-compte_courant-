@@ -1,0 +1,150 @@
+.studio-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr));
+  gap: 1.25rem;
+}
+
+.card { min-width: 0; padding: 1.45rem 1.55rem; display: flex; flex-direction: column; gap: 1.25rem; }
+
+.card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.8rem;
+  border-bottom: 1px solid var(--bg-subtle);
+
+  h2 { margin: 0; font-size: 1.15rem; font-weight: 700; color: var(--text-primary); }
+  .subtitle { margin: 0.25rem 0 0; font-size: 0.82rem; color: var(--text-secondary); }
+}
+
+.segmented {
+  display: inline-flex;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  padding: 3px;
+  border-radius: 9px;
+
+  button {
+    border: none;
+    background: transparent;
+    padding: 0.42rem 0.8rem;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    border-radius: 7px;
+    cursor: pointer;
+
+    &.active { background: var(--olive-800); color: #ffffff; }
+  }
+}
+
+.form-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+
+  label { min-width: 0; display: flex; flex-direction: column; gap: 0.32rem; font-size: 0.78rem; font-weight: 600; color: var(--text-secondary); }
+
+  .checkbox-inline {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.6rem 0.8rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    color: var(--text-primary);
+    cursor: pointer;
+
+    input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--olive-700); flex-shrink: 0; }
+  }
+}
+
+.row-2,
+.kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; }
+
+.kpi {
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+
+  span { font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+  strong { font-size: 1.06rem; color: var(--text-primary); font-variant-numeric: tabular-nums; }
+
+  &.highlight {
+    background: var(--noisette-100);
+    border-color: var(--noisette-200);
+    span { color: var(--noisette-700); }
+  }
+}
+
+.comparison-box {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 1rem;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 1rem 1.1rem;
+  font-size: 0.84rem;
+
+  h4 { margin: 0 0 0.5rem; font-size: 0.85rem; font-weight: 700; color: var(--text-primary); }
+  p { margin: 0.25rem 0; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .accent { color: var(--noisette-700); }
+}
+
+.placements-list { display: flex; flex-direction: column; gap: 0.7rem; }
+
+.placement-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr) minmax(0, 0.8fr) auto;
+  gap: 0.55rem;
+  align-items: end;
+
+  label { min-width: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; font-weight: 600; color: var(--text-secondary); }
+}
+
+.btn-primary {
+  background: var(--olive-800);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.48rem 0.95rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover { background: var(--olive-900); }
+}
+
+.btn-icon {
+  background: var(--debit-100);
+  color: var(--debit-700);
+  border: 1px solid #ecc9c2;
+  border-radius: 8px;
+  width: 34px;
+  height: 36px;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.avg-banner {
+  margin-top: auto;
+  background: var(--olive-900);
+  color: #ffffff;
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-left: 4px solid var(--noisette-500);
+
+  span { font-size: 0.9rem; color: #e5dfd3; }
+  strong { font-size: 1.35rem; color: var(--noisette-300); font-variant-numeric: tabular-nums; }
+}

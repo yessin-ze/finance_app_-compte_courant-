@@ -1,1 +1,106 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  --bg-canvas: #faf8f4;
+  --bg-card: #ffffff;
+  --bg-subtle: #f4f0e8;
+  --bg-hover: #ece5d8;
+
+  --olive-900: #354a2e;
+  --olive-800: #46613c;
+  --olive-700: #587849;
+  --olive-600: #6b8e54;
+  --olive-100: #eef4e8;
+  --olive-200: #d4e3c8;
+
+  --noisette-700: #8f7052;
+  --noisette-600: #b59777;
+  --noisette-500: #ccb295;
+  --noisette-300: #efe0cd;
+  --noisette-200: #efe4d6;
+  --noisette-100: #faf4ec;
+
+  --debit-700: #9e3b2b;
+  --debit-100: #faeae6;
+
+  --text-primary: #0d160c;
+  --text-secondary: #2b3b28;
+  --text-muted: #4b5c47;
+
+  --border-subtle: #e5dfd3;
+  --border-input: #d5ccb9;
+  --shadow-card: 0 1px 2px rgba(35, 48, 34, 0.04), 0 6px 18px rgba(35, 48, 34, 0.03);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app-shell .card,
+.app-shell .field-group {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  box-shadow: var(--shadow-card);
+}
+
+.app-shell label input:not([type='checkbox']),
+.app-shell label select,
+.app-shell .holiday-input-row input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--border-input);
+  border-radius: 8px;
+  background: var(--bg-subtle);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.app-shell label input:not([type='checkbox']):focus,
+.app-shell label select:focus,
+.app-shell .holiday-input-row input:focus {
+  outline: none;
+  background: #ffffff;
+  border-color: var(--olive-600);
+  box-shadow: 0 0 0 3px rgba(78, 103, 67, 0.14);
+}
+
+.app-shell .btn-primary {
+  background: var(--olive-800);
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 0.5rem 1rem;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.app-shell .btn-primary:hover {
+  background: var(--olive-900);
+}
+
+@media print {
+  body {
+    background: #ffffff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .no-print {
+    display: none !important;
+  }
+}

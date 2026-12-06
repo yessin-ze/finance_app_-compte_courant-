@@ -1,0 +1,182 @@
+@let res = result();
+@let cur = state.config().currency;
+
+<div class="studio-grid">
+  <!-- Panel 1: Simple Interest, Commercial vs Civil & TEG -->
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h2>Calculateur d'Intérêts Simples</h2>
+        <p class="subtitle">Convention active : <strong>{{ state.config().convention }}</strong></p>
+      </div>
+
+      <div class="segmented">
+        <button
+          type="button"
+          [class.active]="mode() === 'FORWARD'"
+          (click)="mode.set('FORWARD')">
+          Calculer I &amp; Cₙ
+        </button>
+        <button
+          type="button"
+          [class.active]="mode() === 'REVERSE'"
+          (click)="mode.set('REVERSE')">
+          Trouver C₀ (depuis Cₙ)
+        </button>
+      </div>
+    </header>
+
+    <div class="form-grid">
+      @if (mode() === 'FORWARD') {
+        <label>
+          Capital initial C₀ ({{ cur }})
+          <input
+            type="number"
+            [ngModel]="principal()"
+            (ngModelChange)="principal.set(+$event)" />
+        </label>
+      } @else {
+        <label>
+          Valeur acquise Cₙ ({{ cur }})
+          <input
+            type="number"
+            [ngModel]="futureValueInput()"
+            (ngModelChange)="futureValueInput.set(+$event)" />
+        </label>
+      }
+
+      <label>
+        Taux annuel i (%)
+        <input
+          type="number"
+          step="0.1"
+          [ngModel]="annualRate()"
+          (ngModelChange)="annualRate.set(+$event)" />
+      </label>
+
+      <label class="checkbox-inline">
+        <input
+          type="checkbox"
+          [ngModel]="useDates()"
+          (ngModelChange)="useDates.set($event)" />
+        <span>Calculer la durée entre deux dates</span>
+      </label>
+
+      @if (useDates()) {
+        <div class="row-2">
+          <label>
+            Date de début
+            <input
+              type="date"
+              [ngModel]="startDate()"
+              (ngModelChange)="startDate.set($event)" />
+          </label>
+          <label>
+            Date de fin
+            <input
+              type="date"
+              [ngModel]="endDate()"
+              (ngModelChange)="endDate.set($event)" />
+          </label>
+        </div>
+      } @else {
+        <label>
+          Durée (jours)
+          <input
+            type="number"
+            min="0"
+            [ngModel]="manualDays()"
+            (ngModelChange)="manualDays.set(+$event)" />
+        </label>
+      }
+    </div>
+
+    <!-- KPI Results -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <span>Durée exacte (n)</span>
+        <strong>{{ res.days }} jours</strong>
+      </div>
+      <div class="kpi">
+        <span>Capital C₀</span>
+        <strong>{{ res.principal | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+      <div class="kpi highlight">
+        <span>Intérêt (I)</span>
+        <strong>{{ res.interest | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+      <div class="kpi highlight">
+        <span>Valeur Acquise (Cₙ)</span>
+        <strong>{{ res.futureValue | number:'1.3-3' }} {{ cur }}</strong>
+      </div>
+    </div>
+
+    <!-- Commercial vs Civil & Prepaid TEG -->
+    <div class="comparison-box">
+      <div>
+        <h4>Commercial (360j) vs. Civil (365j)</h4>
+        <p>Commercial : <strong>{{ res.commercialInterest | number:'1.3-3' }} {{ cur }}</strong></p>
+        <p>Civil : <strong>{{ res.civilInterest | number:'1.3-3' }} {{ cur }}</strong></p>
+        <p>Écart (I_com − I_civ) : <strong>{{ res.difference | number:'1.3-3' }} {{ cur }}</strong></p>
+      </div>
+
+      <div>
+        <h4>Si Intérêt Précompté (Payé d'avance)</h4>
+        <p>Net reçu à t = 0 : <strong>{{ res.netReceivedIfPrepaid | number:'1.3-3' }} {{ cur }}</strong></p>
+        <p>Taux Effectif Global (TEG) : <strong class="accent">{{ res.tegPercent | number:'1.4-4' }} %</strong></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Panel 2: Taux Moyen de Placement -->
+  <section class="card">
+    <header class="card-header">
+      <div>
+        <h2>Taux Moyen de Placement</h2>
+        <p class="subtitle">Moyenne pondérée par (Capital × Durée).</p>
+      </div>
+      <button type="button" class="btn-primary" (click)="addPlacement()">+ Placement</button>
+    </header>
+
+    <div class="placements-list">
+      @for (p of placements(); track $index) {
+        <div class="placement-row">
+          <label>
+            Capital ({{ cur }})
+            <input
+              type="number"
+              [ngModel]="p.capital"
+              (ngModelChange)="updatePlacement($index, { capital: +$event })" />
+          </label>
+          <label>
+            Taux (%)
+            <input
+              type="number"
+              step="0.1"
+              [ngModel]="p.ratePercent"
+              (ngModelChange)="updatePlacement($index, { ratePercent: +$event })" />
+          </label>
+          <label>
+            Durée (j ou mois)
+            <input
+              type="number"
+              [ngModel]="p.duration"
+              (ngModelChange)="updatePlacement($index, { duration: +$event })" />
+          </label>
+          <button
+            type="button"
+            class="btn-icon"
+            (click)="removePlacement($index)"
+            aria-label="Supprimer">
+            ×
+          </button>
+        </div>
+      }
+    </div>
+
+    <div class="avg-banner">
+      <span>Taux Moyen Pondéré (T)</span>
+      <strong>{{ averageRate() | number:'1.4-4' }} %</strong>
+    </div>
+  </section>
+</div>

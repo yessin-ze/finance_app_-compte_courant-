@@ -1,0 +1,204 @@
+@let cfg = state.config();
+
+<section class="settings-shell">
+  <header class="settings-header">
+    <div class="title-block">
+      <span class="eyebrow">Configuration Bancaire</span>
+      <h2>Paramètres de la Banque</h2>
+      <p class="subtitle">
+        Toutes les modifications recalculent l'échelle d'intérêts et les agios en temps réel.
+      </p>
+    </div>
+
+    <div class="preset-section">
+      <span class="preset-label">Modèles rapides</span>
+      <div class="preset-bar">
+        @for (preset of presets; track preset.id) {
+          <button
+            type="button"
+            class="btn-preset"
+            [class.active]="cfg.bankName === preset.config.bankName"
+            [title]="preset.description"
+            (click)="state.loadPreset(preset.id)">
+            {{ preset.name }}
+          </button>
+        }
+      </div>
+    </div>
+  </header>
+
+  <div class="settings-grid">
+    <!-- Identity & Convention -->
+    <article class="field-group">
+      <div class="group-head">
+        <h3>Identité &amp; Base de Calcul</h3>
+        <span class="group-pill">{{ cfg.currency }} · {{ cfg.convention }}</span>
+      </div>
+
+      <label class="field">
+        <span>Nom de la banque</span>
+        <input
+          type="text"
+          [ngModel]="cfg.bankName"
+          (ngModelChange)="state.updateConfig({ bankName: $event })" />
+      </label>
+
+      <div class="row-2">
+        <label class="field">
+          <span>Devise</span>
+          <input
+            type="text"
+            [ngModel]="cfg.currency"
+            (ngModelChange)="state.updateConfig({ currency: $event })" />
+        </label>
+
+        <label class="field">
+          <span>Convention de jours</span>
+          <select
+            [ngModel]="cfg.convention"
+            (ngModelChange)="onConventionChange($event)">
+            <option value="EXACT_360">Exact / 360 (Commercial)</option>
+            <option value="EXACT_365">Exact / 365 (Civil)</option>
+            <option value="30_360">30 / 360 (Eurobond)</option>
+          </select>
+        </label>
+      </div>
+    </article>
+
+    <!-- Interest Rates (TMM & Margin) -->
+    <article class="field-group">
+      <div class="group-head">
+        <h3>Taux Débiteurs (TMM + Marge)</h3>
+        <span class="group-pill accent">
+          Défaut : {{ (cfg.defaultTmm + cfg.overdraftMargin) | number:'1.2-2' }}%
+        </span>
+      </div>
+
+      <div class="row-2">
+        <label class="field">
+          <span>TMM par défaut (%)</span>
+          <input
+            type="number"
+            step="0.01"
+            [ngModel]="cfg.defaultTmm"
+            (ngModelChange)="state.updateConfig({ defaultTmm: +$event })" />
+        </label>
+
+        <label class="field">
+          <span>Marge bancaire (%)</span>
+          <input
+            type="number"
+            step="0.1"
+            [ngModel]="cfg.overdraftMargin"
+            (ngModelChange)="state.updateConfig({ overdraftMargin: +$event })" />
+        </label>
+      </div>
+
+      <div class="row-3">
+        @for (m of state.activeQuarterMonths(); track m) {
+          <label class="field">
+            <span>TMM {{ monthNames[m] }} (%)</span>
+            <input
+              type="number"
+              step="0.01"
+              [placeholder]="cfg.defaultTmm + ''"
+              [ngModel]="cfg.tmmByMonth[m] ?? null"
+              (ngModelChange)="state.setMonthTmm(m, $event === '' || $event === null ? null : +$event)" />
+          </label>
+        }
+      </div>
+    </article>
+
+    <!-- Commissions & Bank Days -->
+    <article class="field-group">
+      <div class="group-head">
+        <h3>Commissions &amp; Jours de Banque</h3>
+        <span class="group-pill">+{{ cfg.bankDaysCredit }}j / −{{ cfg.bankDaysDebit }}j</span>
+      </div>
+
+      <div class="row-3">
+        <label class="field">
+          <span>CPFD (%)</span>
+          <input
+            type="number"
+            step="0.005"
+            [ngModel]="cfg.cpfdRate"
+            (ngModelChange)="state.updateConfig({ cpfdRate: +$event })" />
+        </label>
+
+        <label class="field">
+          <span>CD (%)</span>
+          <input
+            type="number"
+            step="0.005"
+            [ngModel]="cfg.cdRate"
+            (ngModelChange)="state.updateConfig({ cdRate: +$event })" />
+        </label>
+
+        <label class="field">
+          <span>TVA sur comm. (%)</span>
+          <input
+            type="number"
+            step="1"
+            [ngModel]="cfg.tvaRate"
+            (ngModelChange)="state.updateConfig({ tvaRate: +$event })" />
+        </label>
+      </div>
+
+      <div class="row-2">
+        <label class="field">
+          <span>Jours de banque (Crédit +)</span>
+          <input
+            type="number"
+            min="0"
+            [ngModel]="cfg.bankDaysCredit"
+            (ngModelChange)="state.updateConfig({ bankDaysCredit: +$event })" />
+        </label>
+
+        <label class="field">
+          <span>Jours de banque (Débit −)</span>
+          <input
+            type="number"
+            min="0"
+            [ngModel]="cfg.bankDaysDebit"
+            (ngModelChange)="state.updateConfig({ bankDaysDebit: +$event })" />
+        </label>
+      </div>
+
+      <label class="checkbox-row">
+        <input
+          type="checkbox"
+          [ngModel]="cfg.enableSameDayCompensation"
+          (ngModelChange)="state.updateConfig({ enableSameDayCompensation: $event })" />
+        <span>Activer la compensation le même jour (annule CD &amp; découvert artificiel)</span>
+      </label>
+    </article>
+
+    <!-- Holidays Manager -->
+    <article class="field-group">
+      <div class="group-head">
+        <h3>Jours Fériés</h3>
+        <span class="group-pill">{{ cfg.holidays.length }} configuré(s)</span>
+      </div>
+
+      <div class="holiday-input-row">
+        <input
+          type="date"
+          [ngModel]="newHolidayDate()"
+          (ngModelChange)="newHolidayDate.set($event)" />
+        <button type="button" class="btn-add" (click)="onAddHoliday()">+ Ajouter</button>
+      </div>
+
+      <div class="holiday-chips">
+        @for (h of cfg.holidays; track h) {
+          <span class="chip">
+            {{ h }}
+            <button type="button" (click)="state.removeHoliday(h)" aria-label="Supprimer">×</button>
+          </span>
+        } @empty {
+          <span class="empty-note">Aucun jour férié configuré pour cette banque.</span>
+        }
+      </div>
+    </article>
+  </div>
+</section>
